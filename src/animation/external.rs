@@ -12,6 +12,8 @@ use crate::color::convert_vt100_color;
 
 use super::Animation;
 
+use std::num::NonZeroU16;
+
 pub struct ExternalProgram {
     parser: vt100::Parser,
     rx: mpsc::Receiver<Vec<u8>>,
@@ -51,10 +53,7 @@ fn resolve_command(
     if let Some(cmd) = install_cmd {
         std::fs::create_dir_all(&bin_dir).ok()?;
         eprintln!("termflux: '{}' not found, installing...", name);
-        let status = Command::new("sh")
-            .args(["-lc", cmd])
-            .status()
-            .ok()?;
+        let status = Command::new("sh").args(["-lc", cmd]).status().ok()?;
         if status.success() {
             // Re-check PATH after install
             if let Ok(output) = Command::new("which").arg(name).output() {
@@ -187,13 +186,16 @@ impl ExternalProgram {
         });
 
         Some(Self {
-            parser: vt100::Parser::new(rows, cols, 0),
+            parser: vt100::Parser::new(
+                NonZeroU16::new(rows.max(1)).unwrap(),
+                NonZeroU16::new(cols.max(1)).unwrap(),
+                0,
+            ),
             rx,
             _master: pair.master,
             default_bg,
         })
     }
-
 }
 
 fn pty_reader(mut reader: Box<dyn Read + Send>, tx: mpsc::Sender<Vec<u8>>) {
@@ -213,7 +215,10 @@ fn pty_reader(mut reader: Box<dyn Read + Send>, tx: mpsc::Sender<Vec<u8>>) {
 
 impl Animation for ExternalProgram {
     fn resize(&mut self, rows: u16, cols: u16) {
-        self.parser.set_size(rows, cols);
+        self.parser.set_size(
+            NonZeroU16::new(rows.max(1)).unwrap(),
+            NonZeroU16::new(cols.max(1)).unwrap(),
+        );
         let _ = self._master.resize(PtySize {
             rows,
             cols,
@@ -231,8 +236,8 @@ impl Animation for ExternalProgram {
 
     fn render(&self, area: Rect, buf: &mut Buffer) {
         let screen = self.parser.screen();
-        let rows = area.height.min(screen.size().0);
-        let cols = area.width.min(screen.size().1);
+        let rows = area.height.min(screen.size().0.get());
+        let cols = area.width.min(screen.size().1.get());
 
         for row in 0..rows {
             for col in 0..cols {

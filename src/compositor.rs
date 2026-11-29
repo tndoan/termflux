@@ -60,8 +60,8 @@ impl Compositor {
 
         // Pass 2: Overlay shell cells on top
         let screen = ts.screen();
-        let rows = area.height.min(screen.size().0);
-        let cols = area.width.min(screen.size().1);
+        let rows = area.height.min(screen.size().0.get());
+        let cols = area.width.min(screen.size().1.get());
 
         for row in 0..rows {
             for col in 0..cols {
@@ -162,7 +162,10 @@ mod tests {
         let screen = ts.screen();
         let cell = screen.cell(0, 0).unwrap();
         let has_explicit_bg = cell.bgcolor() != vt100::Color::Default;
-        assert!(has_explicit_bg, "Colored bg should be treated as shell content");
+        assert!(
+            has_explicit_bg,
+            "Colored bg should be treated as shell content"
+        );
     }
 
     #[test]
