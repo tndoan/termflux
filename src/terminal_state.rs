@@ -1,3 +1,4 @@
+use std::num::NonZeroU16;
 pub struct TerminalState {
     parser: vt100::Parser,
 }
@@ -5,7 +6,11 @@ pub struct TerminalState {
 impl TerminalState {
     pub fn new(rows: u16, cols: u16) -> Self {
         Self {
-            parser: vt100::Parser::new(rows, cols, 1000),
+            parser: vt100::Parser::new(
+                NonZeroU16::new(rows.max(1)).unwrap(),
+                NonZeroU16::new(cols.max(1)).unwrap(),
+                1000,
+            ),
         }
     }
 
@@ -18,12 +23,17 @@ impl TerminalState {
     }
 
     pub fn resize(&mut self, rows: u16, cols: u16) {
-        self.parser.set_size(rows, cols);
+        self.parser.set_size(
+            NonZeroU16::new(rows.max(1)).unwrap(),
+            NonZeroU16::new(cols.max(1)).unwrap(),
+        );
     }
 }
 
 #[cfg(test)]
 mod tests {
+    use std::num::NonZero;
+
     use super::*;
 
     #[test]
@@ -48,7 +58,7 @@ mod tests {
         let mut ts = TerminalState::new(24, 80);
         ts.resize(50, 120);
         let (rows, cols) = ts.screen().size();
-        assert_eq!(rows, 50);
-        assert_eq!(cols, 120);
+        assert_eq!(rows, NonZero::new(50).unwrap());
+        assert_eq!(cols, NonZero::new(120).unwrap());
     }
 }

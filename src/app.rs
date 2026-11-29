@@ -5,16 +5,16 @@ use std::sync::Arc;
 use anyhow::{Context, Result};
 use crossterm::event::{Event, EventStream, KeyCode, KeyEventKind, KeyModifiers, MouseEvent};
 use futures_util::StreamExt;
-use ratatui::Terminal;
 use ratatui::backend::CrosstermBackend;
+use ratatui::Terminal;
 use tokio::sync::mpsc;
 use tokio::time::{interval, Duration};
 
-use crate::animation::Animation;
 use crate::animation::external::ExternalProgram;
 use crate::animation::fire::Fire;
 use crate::animation::matrix::MatrixRain;
 use crate::animation::starfield::Starfield;
+use crate::animation::Animation;
 use crate::compositor::Compositor;
 use crate::config::Config;
 use crate::input::{encode_key_event, encode_mouse_event};
@@ -35,7 +35,6 @@ pub struct App {
 
 impl App {
     pub fn new(rows: u16, cols: u16, config: Config) -> Result<Self> {
-
         let pty = PtyHandle::spawn(rows, cols, &config.shell)?;
 
         let bg_rgb = config.background_rgb();
@@ -52,7 +51,9 @@ impl App {
         if let Some(ref cmd) = config.external_command {
             let repo_url = config.external_command_repo.as_deref();
             let install_cmd = config.external_command_install.as_deref();
-            if let Some(ext) = ExternalProgram::new(cmd, rows, cols, repo_url, install_cmd, bg_color) {
+            if let Some(ext) =
+                ExternalProgram::new(cmd, rows, cols, repo_url, install_cmd, bg_color)
+            {
                 external_index = Some(animations.len());
                 animations.push(Box::new(ext));
             }
@@ -231,8 +232,8 @@ fn render_shell_only(ts: &TerminalState, frame: &mut ratatui::Frame) {
     let screen = ts.screen();
     let buf = frame.buffer_mut();
 
-    let rows = area.height.min(screen.size().0);
-    let cols = area.width.min(screen.size().1);
+    let rows = area.height.min(screen.size().0.get());
+    let cols = area.width.min(screen.size().1.get());
 
     for row in 0..rows {
         for col in 0..cols {
